@@ -33,7 +33,7 @@ Dinamički INT8 je u ovom prolazu imao **10,28% kraće prosečno vreme inference
 | AP large | 0.518428 | 0.518614 | 0.442368 | 0.438796 | 0.438322 | 0.437752 | 0.516434 |
 | AR maxDets=1 | 0.303053 | 0.302694 | 0.254274 | 0.251453 | 0.254534 | 0.251227 | 0.303165 |
 | AR maxDets=10 | 0.492428 | 0.492285 | 0.416631 | 0.418265 | 0.415194 | 0.412478 | 0.491443 |
-| AR maxDets=100 | 0.530585 | 0.530298 | 0.455594 | 0.456711 | 0.452559 | 0.412478 | 0.529373 |
+| AR maxDets=100 | 0.530585 | 0.530298 | 0.455594 | 0.456711 | 0.452559 | 0.449785 | 0.529373 |
 | AR small | 0.288927 | 0.288991 | 0.227309 | 0.225000 | 0.225156 | 0.212737 | 0.295077 |
 | AR medium | 0.591390 | 0.590679 | 0.503641 | 0.509338 | 0.497058 | 0.501072 | 0.586219 |
 | AR large | 0.703091 | 0.703210 | 0.633530 | 0.635597 | 0.627949 | 0.632106 | 0.707196 |
@@ -79,3 +79,49 @@ Sve INT8 varijante imaju FP32 ulaz i izlaz. EMA koristi faktor 0,95, a globalni 
 - INT8, globalni min–max, 189 slika po klasi · [vremena](../../results/eval_5000/rpi_tflite_int8_189_per_class_global_minmax_5000_timing.json) · [COCO metrike](../../results/eval_5000/rpi_tflite_int8_189_per_class_global_minmax_5000_metrics.json) · [predikcije](../../results/eval_5000/rpi_tflite_int8_189_per_class_global_minmax_5000_predictions.json)
 - Dinamički INT8 · [vremena](../../results/eval_5000/rpi_tflite_dynamic_int8_5000_timing.json) · [COCO metrike](../../results/eval_5000/rpi_tflite_dynamic_int8_5000_metrics.json) · [predikcije](../../results/eval_5000/rpi_tflite_dynamic_int8_5000_predictions.json)
 - INT8, EMA min–max (0,95), 189 slika po klasi · [vremena](../../results/eval_5000/rpi_tflite_int8_189_per_class_ema_5000_timing.json) · [COCO metrike](../../results/eval_5000/rpi_tflite_int8_189_per_class_ema_5000_metrics.json) · [predikcije](../../results/eval_5000/rpi_tflite_int8_189_per_class_ema_5000_predictions.json)
+
+## Osetljivost grupa slojeva na INT8 kvantizaciju (laptop)
+
+Ova analiza traži deo modela u kom statička INT8 kvantizacija gubi najviše tačnosti. Svaki od tri nova modela je ceo YOLOv8n u kom je jedna grupa slojeva ostavljena u FP32 (težine i aktivacije), a ostatak je statički INT8. INT8 deo koristi isti recept i iste kalibracione statistike kao globalni min–max sa 500 slika, bez ponovne kalibracije. Na granicama između FP32 i INT8 delova alat dodaje `QUANTIZE` i `DEQUANTIZE`. Modeli su napravljeni skriptom [quantize_int8_mixed.py](../../tflite_cpp_wrapper/quantize_int8_mixed.py).
+
+| Grupa u FP32 | Operatori u izvornom FP32 grafu | Operatora u FP32 | INT8 konvolucija | Veličina modela, B |
+|---|---|---:|---:|---:|
+| — (polazni globalni min–max) | — | 0 | 64/64 | 3481104 |
+| Backbone (slojevi 0–9) | 0–108 | 109 | 37/64 | 7216208 |
+| Neck (slojevi 10–21) | 109–182 | 74 | 46/64 | 6380544 |
+| Head (`Detect`, sa DFL i dekodiranjem) | 183–255 | 73 | 45/64 | 6208128 |
+
+Svi prolazi su na laptopu (Windows, TFLite C++ 2.20.0, XNNPACK, četiri niti), na istih 5000 COCO val2017 slika i sa istim podešavanjima kao gore. Polazni globalni min–max je ponovo pokrenut na laptopu, da bi sva poređenja bila na istoj mašini. Na laptopu daje mAP50–95 0,287798, a na RPi-ju 0,287795. FP32 kolona je postojeći laptop prolaz `tflite_fp32_5000`.
+
+| Metrika | FP32 | INT8, globalni min–max | INT8, backbone u FP32 | INT8, neck u FP32 | INT8, head u FP32 |
+|---|---:|---:|---:|---:|---:|
+| mAP50–95 | 0.365712 | 0.287798 | 0.298349 | 0.288589 | 0.352475 |
+| mAP50 | 0.513711 | 0.459944 | 0.475241 | 0.460896 | 0.498334 |
+| mAP75 | 0.397511 | 0.316581 | 0.328046 | 0.318122 | 0.382171 |
+| AP small | 0.173344 | 0.111745 | 0.117934 | 0.112255 | 0.166138 |
+| AP medium | 0.403669 | 0.303876 | 0.317126 | 0.304860 | 0.388476 |
+| AP large | 0.518427 | 0.438295 | 0.455263 | 0.440811 | 0.497320 |
+| AR maxDets=1 | 0.303053 | 0.254534 | 0.259589 | 0.254553 | 0.295054 |
+| AR maxDets=10 | 0.492428 | 0.415215 | 0.426671 | 0.415632 | 0.479888 |
+| AR maxDets=100 | 0.530585 | 0.452568 | 0.464024 | 0.453029 | 0.516858 |
+| AR small | 0.288927 | 0.225241 | 0.229677 | 0.226521 | 0.284638 |
+| AR medium | 0.591390 | 0.497044 | 0.516273 | 0.498576 | 0.572890 |
+| AR large | 0.703091 | 0.627949 | 0.644120 | 0.629824 | 0.690465 |
+
+Polazni INT8 model ima 7,79 procentnih poena niži mAP50–95 od FP32. Kada se jedna grupa vrati u FP32, mAP50–95 se popravi za:
+
+| Grupa u FP32 | Porast mAP50–95, pp | Udeo ukupnog gubitka | Preostala razlika do FP32, pp |
+|---|---:|---:|---:|
+| Backbone | 1,06 | 13,5% | 6,74 |
+| Neck | 0,08 | 1,0% | 7,71 |
+| Head | 6,47 | 83,0% | 1,32 |
+
+**Najveći deo gubitka tačnosti nastaje u detekcionoj glavi.** Sa glavom u FP32 model vraća 83% gubitka i ostaje 1,32 pp ispod FP32. Backbone u FP32 vraća 1,06 pp, a neck praktično ništa. Udeli se ne moraju sabirati, jer se greške iz različitih grupa mogu pojačavati ili poništavati. Sledeći korak je podela glave na granu za kutije, granu za klase i dekodiranje (DFL i završni deo).
+
+Prosečna vremena sa laptopa su u izvorima ispod tabele, ali nisu poređenje brzine. Laptop ima drugačiji procesor i XNNPACK kernele od RPi-ja, a polazni model je na laptopu u ovom nizu imao 74,62 ms inference, dok je raniji laptop prolaz EMA INT8 modela imao 116,93 ms. Brzina mešovitih modela meri se na RPi-ju.
+
+- INT8, globalni min–max (laptop) · [vremena](../../results/eval_5000/tflite_int8_global_minmax_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_5000_predictions.json)
+- INT8, backbone u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_backbone/inspection.json)
+- INT8, neck u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_neck/inspection.json)
+- INT8, head u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head/inspection.json)
+- FP32 (laptop) · [COCO metrike](../../results/eval_5000/tflite_fp32_5000_metrics.json)
