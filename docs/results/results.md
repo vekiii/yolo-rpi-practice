@@ -122,7 +122,7 @@ Polazni INT8 model ima 7,79 procentnih poena niži mAP50–95 od FP32. Kada se j
 | Neck | 0,08 | 1,0% | 7,71 |
 | Head | 6,47 | 83,0% | 1,32 |
 
-**Najveći deo gubitka tačnosti nastaje u detekcionoj glavi.** Sa glavom u FP32 model vraća 83% gubitka i ostaje 1,32 pp ispod FP32. Backbone u FP32 vraća 1,06 pp, a neck praktično ništa. Udeli se ne moraju sabirati, jer se greške iz različitih grupa mogu pojačavati ili poništavati. Sledeći korak je podela glave na granu za kutije, granu za klase i dekodiranje (DFL i završni deo).
+**Najveći deo gubitka tačnosti nastaje u detekcionoj glavi.** Sa glavom u FP32 model vraća 83% gubitka i ostaje 1,32 pp ispod FP32. Backbone u FP32 vraća 1,06 pp, a neck praktično ništa. Udeli se ne moraju sabirati, jer se greške iz različitih grupa mogu pojačavati ili poništavati. Glava je u drugom krugu podeljena na tri dela (videti [ispod](#drugi-krug-delovi-detekcione-glave)).
 
 Statistika vremena po slici, u ms, iz 5000 pojedinačnih timing zapisa po modelu (uzoračka standardna devijacija, n−1):
 
@@ -151,3 +151,66 @@ Laptop vremena nisu pouzdana mera brzine za RPi. Standardne devijacije inference
 - INT8, neck u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_neck/inspection.json)
 - INT8, head u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head/inspection.json)
 - FP32 (laptop) · [vremena](../../results/eval_5000/tflite_fp32_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_fp32_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_fp32_5000_predictions.json)
+
+### Drugi krug: delovi detekcione glave
+
+Glava je podeljena na tri dela, i za svaki je napravljen model u kom je samo taj deo u FP32. Postupak, kalibracione statistike, mašina i podešavanja su isti kao u prvom krugu.
+
+| Deo glave u FP32 | Operatori u izvornom FP32 grafu | Operatora u FP32 | INT8 konvolucija | Veličina modela, B |
+|---|---|---:|---:|---:|
+| Grana za kutije (`cv2`, 64 kanala = 4 × 16 DFL binova) | 183–210 | 28 | 55/64 | 4609344 |
+| Grana za klase (`cv3`, 80 kanala) | 211–238 | 28 | 55/64 | 5006784 |
+| Dekodiranje (DFL softmax i konvolucija, kutije iz rastojanja, množenje sa korakom mreže, sigmoid klasa, normalizacija, završni concat) | 239–255 | 17 | 63/64 | 3556064 |
+
+| Metrika | FP32 | INT8, globalni min–max | INT8, head u FP32 | INT8, grana za kutije u FP32 | INT8, grana za klase u FP32 | INT8, dekodiranje u FP32 |
+|---|---:|---:|---:|---:|---:|---:|
+| mAP50–95 | 0.365712 | 0.287798 | 0.352475 | 0.287722 | 0.287534 | 0.351038 |
+| mAP50 | 0.513711 | 0.459944 | 0.498334 | 0.460271 | 0.459137 | 0.497712 |
+| mAP75 | 0.397511 | 0.316581 | 0.382171 | 0.314902 | 0.317108 | 0.380939 |
+| AP small | 0.173344 | 0.111745 | 0.166138 | 0.112495 | 0.111942 | 0.163057 |
+| AP medium | 0.403669 | 0.303876 | 0.388476 | 0.305209 | 0.304592 | 0.387280 |
+| AP large | 0.518427 | 0.438295 | 0.497320 | 0.437984 | 0.436703 | 0.497641 |
+| AR maxDets=1 | 0.303053 | 0.254534 | 0.295054 | 0.254683 | 0.256053 | 0.294563 |
+| AR maxDets=10 | 0.492428 | 0.415215 | 0.479888 | 0.415178 | 0.416194 | 0.478414 |
+| AR maxDets=100 | 0.530585 | 0.452568 | 0.516858 | 0.452179 | 0.453889 | 0.515465 |
+| AR small | 0.288927 | 0.225241 | 0.284638 | 0.224736 | 0.228280 | 0.282917 |
+| AR medium | 0.591390 | 0.497044 | 0.572890 | 0.497053 | 0.501198 | 0.567780 |
+| AR large | 0.703091 | 0.627949 | 0.690465 | 0.629432 | 0.626360 | 0.689777 |
+| Učitavanje, ms/slika | 10.410996 | 5.201319 | 6.677277 | 5.919196 | 6.202488 | 6.786400 |
+| Preprocess, ms/slika | 4.343535 | 3.328077 | 3.723895 | 3.477989 | 3.578632 | 3.776212 |
+| Inference, ms/slika | 115.516409 | 74.621578 | 72.663251 | 84.330908 | 83.181207 | 60.558845 |
+| Postprocess, ms/slika | 1.667835 | 0.990487 | 1.496363 | 1.046881 | 1.082618 | 1.464040 |
+| Ukupno, ms/slika | 131.939457 | 84.141909 | 84.561299 | 94.775389 | 94.045573 | 72.586082 |
+| Slike/s iz prosečnog ukupnog vremena | 7.58 | 11.88 | 11.83 | 10.55 | 10.63 | 13.78 |
+
+| Deo glave u FP32 | Porast mAP50–95, pp | Udeo ukupnog gubitka | Preostala razlika do FP32, pp |
+|---|---:|---:|---:|
+| Cela glava (prvi krug) | 6,47 | 83,0% | 1,32 |
+| Grana za kutije | −0,01 | −0,1% | 7,80 |
+| Grana za klase | −0,03 | −0,3% | 7,82 |
+| Dekodiranje | 6,32 | 81,2% | 1,47 |
+
+**Gubitak u glavi skoro sav potiče iz dekodiranja.** Kada je samo tih 17 operatora u FP32, a 63 od 64 konvolucije ostanu INT8, model vraća 81,2% ukupnog gubitka i ostaje 1,47 pp ispod FP32. Cela glava u FP32 vraća samo 0,15 pp više. Konvolucione grane za kutije i klase u FP32 ne menjaju mAP50–95 (−0,01 i −0,03 pp).
+
+Kalibrisani opsezi tenzora u dekodiranju se slažu sa ovim rezultatom, ali taj mehanizam nije posebno izmeren. U INT8 jedan tenzor ima 256 nivoa. Spojene koordinate kutija u jedinicama mreže (`Detect_22;26`) imaju opseg od −0,28 do 79,69, pa je korak 0,31 jedinice mreže, odnosno do oko 10 piksela kod koraka mreže 32. Posle množenja sa korakom mreže (`Detect_22;27`, opseg od −8,99 do 651,09) korak je 2,59 piksela, a normalizovane koordinate (`_NormalizeCoords;1`) imaju korak 0,004, oko 2,6 piksela na slici 640×640. Ovakva greška u položaju kutije više pogađa strožiji IoU prag i male objekte. To se vidi i u rezultatima: dekodiranje u FP32 podiže mAP75 za 6,44 pp, mAP50 za 3,78 pp, a AP small za 5,13 pp.
+
+Statistika vremena po slici, u ms, iz 5000 pojedinačnih timing zapisa po modelu (uzoračka standardna devijacija, n−1):
+
+| Model | Faza | Mean | Median | Std | Min | Max |
+|---|---|---:|---:|---:|---:|---:|
+| INT8, grana za kutije u FP32 | Preprocess | 3.477989 | 3.361000 | 0.666259 | 1.921000 | 27.917600 |
+| INT8, grana za kutije u FP32 | Inference | 84.330908 | 82.610650 | 10.678063 | 49.035900 | 455.844800 |
+| INT8, grana za kutije u FP32 | Postprocess | 1.046881 | 1.022900 | 0.125449 | 0.464100 | 3.181200 |
+| INT8, grana za klase u FP32 | Preprocess | 3.578632 | 3.456950 | 0.570933 | 2.680000 | 13.489600 |
+| INT8, grana za klase u FP32 | Inference | 83.181207 | 80.282850 | 8.883982 | 72.199500 | 218.273000 |
+| INT8, grana za klase u FP32 | Postprocess | 1.082618 | 1.044400 | 0.171034 | 0.815000 | 3.551800 |
+| INT8, dekodiranje u FP32 | Preprocess | 3.776212 | 3.653600 | 0.628958 | 2.994000 | 21.897800 |
+| INT8, dekodiranje u FP32 | Inference | 60.558845 | 58.275350 | 7.519746 | 54.150100 | 197.997400 |
+| INT8, dekodiranje u FP32 | Postprocess | 1.464040 | 1.419550 | 0.218616 | 1.085300 | 3.770500 |
+
+Ista ograda važi kao za prvi krug: laptop vremena nisu pouzdana mera brzine za RPi. Model sa dekodiranjem u FP32 je na laptopu imao 14,06 ms kraće prosečno vreme inference od potpuno INT8 modela. Jedan mogući razlog je to što FP32 dekodiranje zaobilazi INT8 `SOFTMAX`, koji se na RPi-ju izvršava van XNNPACK-a ([profil](runtime_precision.md#profil-statičkih-int8-modela)), ali to nije provereno na laptopu.
+
+- INT8, grana za kutije u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_box_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_box_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_box_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head_box/inspection.json)
+- INT8, grana za klase u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_cls_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_cls_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_cls_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head_cls/inspection.json)
+- INT8, dekodiranje u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_decode_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_decode_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_decode_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head_decode/inspection.json)
+- Kalibrisani opsezi tenzora · [calibration_qsv.json](../../models/tflite_int8_global_minmax/calibration_qsv.json)
