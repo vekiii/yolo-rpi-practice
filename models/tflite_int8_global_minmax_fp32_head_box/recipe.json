@@ -1,0 +1,58 @@
+[
+  {
+    "regex": ".*",
+    "operation": "*",
+    "algorithm_key": "min_max_uniform_quantize",
+    "op_config": {
+      "activation_tensor_config": {
+        "num_bits": 8,
+        "symmetric": false,
+        "granularity": "TENSORWISE",
+        "dtype": "INT"
+      },
+      "weight_tensor_config": {
+        "num_bits": 8,
+        "symmetric": true,
+        "granularity": "CHANNELWISE",
+        "dtype": "INT"
+      },
+      "compute_precision": "INTEGER",
+      "explicit_dequantize": false,
+      "skip_checks": false,
+      "min_weight_elements": 0
+    }
+  },
+  {
+    "regex": ".*",
+    "operation": "INPUT",
+    "algorithm_key": "no_quantize",
+    "op_config": {
+      "compute_precision": "FLOAT",
+      "explicit_dequantize": false,
+      "skip_checks": false,
+      "min_weight_elements": 0
+    }
+  },
+  {
+    "regex": ".*",
+    "operation": "OUTPUT",
+    "algorithm_key": "no_quantize",
+    "op_config": {
+      "compute_precision": "FLOAT",
+      "explicit_dequantize": false,
+      "skip_checks": false,
+      "min_weight_elements": 0
+    }
+  },
+  {
+    "regex": "^(?:ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.conv\\.Conv_16/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.conv\\.Conv_3/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.conv\\.Conv_3/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/torch\\.nn\\.modules\\.conv\\.Conv2d_2;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_0/torch\\.nn\\.modules\\.conv\\.Conv2d_2;5;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22;11;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.conv\\.Conv_19/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.block\\.C2f_6/ultralytics\\.nn\\.modules\\.block\\.Bottleneck_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_cv1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.block\\.C2f_6/ultralytics\\.nn\\.modules\\.block\\.Bottleneck_0/ultralytics\\.nn\\.modules\\.conv\\.Conv_cv1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/torch\\.nn\\.modules\\.conv\\.Conv2d_2;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_1/torch\\.nn\\.modules\\.conv\\.Conv2d_2;5;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22;12;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;1;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.conv\\.Conv2d_conv;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_0/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/ultralytics\\.nn\\.modules\\.conv\\.Conv_1/torch\\.nn\\.modules\\.activation\\.SiLU_act;;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/torch\\.nn\\.modules\\.conv\\.Conv2d_2;4;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22/torch\\.nn\\.modules\\.container\\.Sequential_2/torch\\.nn\\.modules\\.conv\\.Conv2d_2;5;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22;13;|ultralytics\\.utils\\.export\\.engine\\._NormalizeCoords/ultralytics\\.nn\\.tasks\\.DetectionModel_model/ultralytics\\.nn\\.modules\\.head\\.Detect_22;14;)$",
+    "operation": "*",
+    "algorithm_key": "no_quantize",
+    "op_config": {
+      "compute_precision": "FLOAT",
+      "explicit_dequantize": false,
+      "skip_checks": false,
+      "min_weight_elements": 0
+    }
+  }
+]

@@ -43,7 +43,7 @@ Dinamički INT8 je u ovom prolazu imao **10,28% kraće prosečno vreme inference
 Sve vrednosti su u ms, iz 5000 pojedinačnih timing zapisa po modelu. Standardna devijacija je uzoračka (n−1).
 
 | Model | Faza | Mean | Median | Std | Min | Max |
-|---|---:|---:|---:|---:|---:|---:|---:|
+|---|---|---:|---:|---:|---:|---:|
 | FP32 | Preprocess | 8.312392 | 8.147996 | 0.531358 | 6.929957 | 10.797741 |
 | FP32 | Inference | 425.772376 | 425.561561 | 3.001331 | 420.287201 | 525.867355 |
 | FP32 | Postprocess | 5.482990 | 5.452058 | 0.152634 | 5.272367 | 7.219903 |
@@ -107,6 +107,12 @@ Svi prolazi su na laptopu (Windows, TFLite C++ 2.20.0, XNNPACK, četiri niti), n
 | AR small | 0.288927 | 0.225241 | 0.229677 | 0.226521 | 0.284638 |
 | AR medium | 0.591390 | 0.497044 | 0.516273 | 0.498576 | 0.572890 |
 | AR large | 0.703091 | 0.627949 | 0.644120 | 0.629824 | 0.690465 |
+| Učitavanje, ms/slika | 10.410996 | 5.201319 | 7.505959 | 5.624666 | 6.677277 |
+| Preprocess, ms/slika | 4.343535 | 3.328077 | 3.458371 | 3.732424 | 3.723895 |
+| Inference, ms/slika | 115.516409 | 74.621578 | 86.405762 | 89.684802 | 72.663251 |
+| Postprocess, ms/slika | 1.667835 | 0.990487 | 1.069777 | 1.107508 | 1.496363 |
+| Ukupno, ms/slika | 131.939457 | 84.141909 | 98.440477 | 100.149946 | 84.561299 |
+| Slike/s iz prosečnog ukupnog vremena | 7.58 | 11.88 | 10.16 | 9.99 | 11.83 |
 
 Polazni INT8 model ima 7,79 procentnih poena niži mAP50–95 od FP32. Kada se jedna grupa vrati u FP32, mAP50–95 se popravi za:
 
@@ -118,10 +124,30 @@ Polazni INT8 model ima 7,79 procentnih poena niži mAP50–95 od FP32. Kada se j
 
 **Najveći deo gubitka tačnosti nastaje u detekcionoj glavi.** Sa glavom u FP32 model vraća 83% gubitka i ostaje 1,32 pp ispod FP32. Backbone u FP32 vraća 1,06 pp, a neck praktično ništa. Udeli se ne moraju sabirati, jer se greške iz različitih grupa mogu pojačavati ili poništavati. Sledeći korak je podela glave na granu za kutije, granu za klase i dekodiranje (DFL i završni deo).
 
-Prosečna vremena sa laptopa su u izvorima ispod tabele, ali nisu poređenje brzine. Laptop ima drugačiji procesor i XNNPACK kernele od RPi-ja, a polazni model je na laptopu u ovom nizu imao 74,62 ms inference, dok je raniji laptop prolaz EMA INT8 modela imao 116,93 ms. Brzina mešovitih modela meri se na RPi-ju.
+Statistika vremena po slici, u ms, iz 5000 pojedinačnih timing zapisa po modelu (uzoračka standardna devijacija, n−1):
+
+| Model | Faza | Mean | Median | Std | Min | Max |
+|---|---|---:|---:|---:|---:|---:|
+| FP32 | Preprocess | 4.343535 | 4.224400 | 1.375500 | 1.897700 | 39.564400 |
+| FP32 | Inference | 115.516409 | 113.528300 | 19.704939 | 69.402700 | 336.510400 |
+| FP32 | Postprocess | 1.667835 | 1.674600 | 0.549350 | 0.605200 | 18.871200 |
+| INT8, globalni min–max | Preprocess | 3.328077 | 3.266850 | 0.347130 | 2.680200 | 9.013100 |
+| INT8, globalni min–max | Inference | 74.621578 | 76.146200 | 7.957519 | 60.877400 | 333.856600 |
+| INT8, globalni min–max | Postprocess | 0.990487 | 0.974350 | 0.129221 | 0.755500 | 4.620700 |
+| INT8, backbone u FP32 | Preprocess | 3.458371 | 3.366800 | 0.619025 | 1.936000 | 17.113000 |
+| INT8, backbone u FP32 | Inference | 86.405762 | 84.644600 | 9.444620 | 54.295900 | 236.035200 |
+| INT8, backbone u FP32 | Postprocess | 1.069777 | 1.046100 | 0.172579 | 0.463400 | 2.470400 |
+| INT8, neck u FP32 | Preprocess | 3.732424 | 3.559050 | 0.935470 | 2.766600 | 42.574500 |
+| INT8, neck u FP32 | Inference | 89.684802 | 85.929650 | 14.668333 | 72.578800 | 388.408700 |
+| INT8, neck u FP32 | Postprocess | 1.107508 | 1.062350 | 0.251377 | 0.811500 | 9.207000 |
+| INT8, head u FP32 | Preprocess | 3.723895 | 3.626850 | 0.419901 | 3.137500 | 10.916100 |
+| INT8, head u FP32 | Inference | 72.663251 | 71.264550 | 5.528914 | 67.101200 | 176.713900 |
+| INT8, head u FP32 | Postprocess | 1.496363 | 1.455950 | 0.201604 | 1.091600 | 3.845500 |
+
+Laptop vremena nisu pouzdana mera brzine za RPi. Standardne devijacije inference su 5,5–19,7 ms, naspram 0,9–5,2 ms na RPi-ju. FP32 prolaz je iz ranijeg niza (23.11.2026), a četiri INT8 prolaza su od 30.11.2026. Model sa glavom u FP32 je na laptopu imao 1,96 ms kraće prosečno vreme inference od potpuno INT8 modela, iako izvršava više FP32 operacija, što je unutar rasipanja ovih merenja. Brzina mešovitih modela meri se na RPi-ju.
 
 - INT8, globalni min–max (laptop) · [vremena](../../results/eval_5000/tflite_int8_global_minmax_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_5000_predictions.json)
 - INT8, backbone u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_backbone_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_backbone/inspection.json)
 - INT8, neck u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_neck_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_neck/inspection.json)
 - INT8, head u FP32 · [vremena](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_int8_global_minmax_fp32_head_5000_predictions.json) · [model](../../models/tflite_int8_global_minmax_fp32_head/inspection.json)
-- FP32 (laptop) · [COCO metrike](../../results/eval_5000/tflite_fp32_5000_metrics.json)
+- FP32 (laptop) · [vremena](../../results/eval_5000/tflite_fp32_5000_timing.json) · [COCO metrike](../../results/eval_5000/tflite_fp32_5000_metrics.json) · [predikcije](../../results/eval_5000/tflite_fp32_5000_predictions.json)
