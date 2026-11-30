@@ -7,6 +7,7 @@
 | Evaluacija na 50 slika | `results/eval_50/` | [Rezultati evaluacije](docs/results/results.md) |
 | Evaluacija na 5000 slika | `results/eval_5000/` | [Rezultati evaluacije](docs/results/results.md) |
 | 5000 ponavljanja iste slike | `results/single_image_5000/` | [Benchmark jedne slike](docs/results/single_image_results.md) |
+| Profil operatora i preciznost izvršavanja | `results/profiles/` | [Preciznost izvršavanja na RPi 4](docs/results/runtime_precision.md) |
 
 ## Modeli
 
