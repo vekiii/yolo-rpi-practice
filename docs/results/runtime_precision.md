@@ -38,6 +38,7 @@ RPi 4 ima konverziju između FP16 i FP32, ali nema FP16 aritmetiku. Nijedan test
 | FP16 težine | FP16, preko `DEQUANTIZE` u FP32 | FP32 | FP32 |
 | Statički INT8 (EMA i globalni min–max, oba kalibraciona skupa) | INT8 po kanalu, INT32 bias | INT8, osim FP32 ulaza i izlaza modela | INT8 × INT8, INT32 akumulacija, requantizacija u INT8 |
 | Dinamički INT8 | INT8 po kanalu | FP32 | Ulaz se kvantizuje u INT8 u toku rada; INT8 × INT8, INT32 akumulacija, izlaz FP32 |
+| Statički INT8, dekodiranje glave u FP32 | INT8 po kanalu, osim FP32 DFL konvolucije | INT8 do dekodiranja; FP32 u 17 operatora dekodiranja | 63 konvolucije kao statički INT8; DFL konvolucija u FP32 |
 
 Kod statičkog INT8, skale i zero pointi aktivacija su fiksirani u modelu i potiču iz kalibracije. Kod dinamičkog INT8, skala ulaza svake konvolucije se računa u toku rada iz trenutne aktivacije. INT32 akumulator postoji samo unutar operacije.
 
@@ -112,3 +113,34 @@ Raspodela vremena je ista kod sva četiri modela, uz razlike do 0,3 procentna po
 - `SOFTMAX` iz DFL dela detekcione glave izvršava ugrađeni TFLite kernel nad INT8 podacima, uz 9,9 ms po prolazu. Kod dinamičkog modela isti softmax radi XNNPACK u FP32 za 1,8 ms.
 - Broj poziva `Convert (NC)` prati broj `QUANTIZE` requantizacija u grafu: 32 kod oba EMA modela, 29 kod globalnog min–max sa 189 slika po klasi, 23 kod globalnog min–max sa 500 slika.
 - Razlike u prosečnom vremenu između četiri statička modela su do 3,4 ms (1,6%), iz po jednog profila sa 50 prolaza na nasumičnom ulazu.
+
+## Profil INT8 modela sa dekodiranjem glave u FP32
+
+Model `tflite_int8_global_minmax_fp32_head_decode` je globalni min–max INT8 model (500 slika) u kom je 17 operatora dekodiranja na kraju detekcione glave ostavljeno u FP32: DFL softmax i konvolucija, pretvaranje rastojanja u kutije, množenje sa korakom mreže, sigmoid klasa, normalizacija i završni concat ([analiza osetljivosti](results.md#drugi-krug-delovi-detekcione-glave)). Profil je napravljen istom komandom kao gore. Izvor je `results/profiles/rpi_profile_tflite_int8_global_minmax_fp32_head_decode.txt`.
+
+| Model | Prosek, ms | XNNPACK delova | `SOFTMAX` |
+|---|---:|---:|---|
+| `tflite_int8_global_minmax` | 210,45 | 4 | INT8, ugrađeni TFLite kernel van delegata, 9,86 ms |
+| `tflite_int8_global_minmax_fp32_head_decode` | 208,69 | 3 | FP32, XNNPACK `Softmax (NC, F32)`, 1,78 ms |
+
+| Operator | Poziva | Prosek, ms | Udeo vremena |
+|---|---:|---:|---:|
+| `Convolution (NHWC, QC8) IGEMM` | 39 | 143,01 | 68,73% |
+| `Fully Connected (NC, QS8, QC8W) GEMM` (1×1 konvolucije) | 24 | 33,43 | 16,07% |
+| `Copy (NC, X8)` (concat) | 15 | 7,03 | 3,38% |
+| `Invalid Unary Op` | 57 | 5,68 | 2,73% |
+| `Convert (NC)` (`QUANTIZE`/`DEQUANTIZE`) | 24 | 5,58 | 2,68% |
+| `Slice (ND, X8)` | 16 | 2,67 | 1,28% |
+| `Copy (NC, X32)` | 2 | 1,81 | 0,87% |
+| `Softmax (NC, F32)` | 1 | 1,78 | 0,85% |
+| `Sigmoid (NC)` | 1 | 1,55 | 0,75% |
+| `Transpose (ND, X8)` | 7 | 1,47 | 0,71% |
+| `Transpose (ND, X32)` | 1 | 1,45 | 0,70% |
+| `Fully Connected (NC, F32) GEMM` (DFL konvolucija) | 1 | 0,99 | 0,48% |
+| `RESIZE_NEAREST_NEIGHBOR` (van delegata) | 2 | 0,54 | 0,26% |
+| `Add (ND)`, `Multiply (ND)`, `Max Pooling (NHWC, S8)`, `Subtract (ND)`, `Static Reshape (NC)`, `Slice (ND, X32)` | 26 | 1,08 | 0,52% |
+
+- Konvolucije troše 84,8% vremena, kao kod potpuno INT8 modela. Od 64 konvolucije, 63 rade INT8 × INT8, a DFL konvolucija radi u FP32 (`Fully Connected (NC, F32)`).
+- FP32 operatori dekodiranja (`X32` kopiranje, slice i transpose, `Softmax`, `Sigmoid`, FP32 `Fully Connected`) zajedno troše oko 7,6 ms. U tome nisu sabiranja, oduzimanja i množenja iz dekodiranja, jer ih profil ne odvaja od istih INT8 operatora. Potpuno INT8 model samo za INT8 `SOFTMAX` troši 9,86 ms.
+- Pošto INT8 `SOFTMAX` više ne izvršava ugrađeni kernel van delegata, XNNPACK preuzima graf u tri dela umesto četiri. Van delegata ostaju samo dva `RESIZE_NEAREST_NEIGHBOR` operatora.
+- Prosek profila je 1,76 ms (0,84%) kraći od potpuno INT8 globalnog min–max modela. Iz po jednog profila sa 50 prolaza to je u redu veličine razlika između statičkih INT8 modela.

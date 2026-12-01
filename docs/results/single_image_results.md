@@ -13,8 +13,9 @@ Zapis testova u kojima jedna fiksirana slika prolazi ponovljeni preprocessing, i
 | Raspberry Pi 4, INT8 (globalni min–max) | `models/tflite_int8_global_minmax/yolov8n_int8.tflite` | `000000239274.jpg` (239274) | 1 (slika eksplicitna) | 50 | 5000 | 4 | XNNPACK | 3,481,104 |
 | Raspberry Pi 4, INT8 (globalni min–max; 189 slika po klasi) | `models/tflite_int8_189_per_class_global_minmax/yolov8n_int8.tflite` | `000000239274.jpg` (239274) | 1 (slika eksplicitna) | 50 | 5000 | 4 | XNNPACK | 3,482,864 |
 | Raspberry Pi 4, dinamički INT8 | `models/tflite_dynamic_int8/yolov8n_dynamic_int8.tflite` | `000000239274.jpg` (239274) | 1 (slika eksplicitna) | 50 | 5000 | 4 | XNNPACK | 3,470,736 |
+| Raspberry Pi 4, INT8 (globalni min–max; dekodiranje glave u FP32) | `models/tflite_int8_global_minmax_fp32_head_decode/yolov8n_int8_mixed.tflite` | `000000239274.jpg` (239274) | 1 (slika eksplicitna) | 50 | 5000 | 4 | XNNPACK | 3,556,064 |
 
-Svih sedam prolaza koristi TFLite C++ Interpreter API 2.20.0, ulaz `[1,3,640,640]`, izlaz `[1,84,8400]`, normalizovane bbox koordinate i istu, eksplicitno izabranu sliku (`seed_used: null`).
+Svih osam prolaza koristi TFLite C++ Interpreter API 2.20.0, ulaz `[1,3,640,640]`, izlaz `[1,84,8400]`, normalizovane bbox koordinate i istu, eksplicitno izabranu sliku (`seed_used: null`).
 
 ## Vreme po fazi
 
@@ -50,6 +51,10 @@ Svaka ćelija prikazuje **mean / median / std / min / max**, u ms, iz 5000 pojed
 | RPi 4 dinamički INT8 | Inference | 378.679182 | 378.467351 | 2.752529 | 377.184408 | 498.043481 |
 | RPi 4 dinamički INT8 | Postprocess | 5.547970 | 5.541558 | 0.021290 | 5.514026 | 5.886279 |
 | RPi 4 dinamički INT8 | Total | 392.686518 | 392.476355 | 2.763232 | 391.158348 | 512.554938 |
+| RPi 4 INT8 (globalni min–max; dekodiranje u FP32) | Preprocess | 8.541128 | 8.540877 | 0.102251 | 8.259261 | 10.702454 |
+| RPi 4 INT8 (globalni min–max; dekodiranje u FP32) | Inference | 209.400892 | 209.340238 | 0.543085 | 208.661612 | 233.884959 |
+| RPi 4 INT8 (globalni min–max; dekodiranje u FP32) | Postprocess | 5.514144 | 5.506284 | 0.036595 | 5.480765 | 6.683847 |
+| RPi 4 INT8 (globalni min–max; dekodiranje u FP32) | Total | 223.456264 | 223.389696 | 0.564555 | 222.667301 | 248.542348 |
 
 `Total` statistika izračunata je iz svakog ponavljanja `total_ms`; nije dobijena sabiranjem statistika faza. Total obuhvata preprocessing, `Invoke()` i postprocessing. Učitavanje slike i modela, interpreter/delegate inicijalizacija, konzolni ispis i JSON zapisivanje nisu uključeni.
 
@@ -66,6 +71,8 @@ EMA INT8 sa novim kalibracionim skupom (189 slika po klasi) imao je **50,38% kra
 Globalni min–max sa novim kalibracionim skupom (189 slika po klasi) imao je **50,81% kraće prosečno vreme inference** i **49,16% kraće ukupno vreme** od FP32. U odnosu na globalni min–max sa 500 slika imao je **1,51 ms (0,71%) kraću prosečnu inferencu** i **1,42 ms (0,62%) kraće ukupno vreme**, a u odnosu na EMA sa novim skupom **1,89 ms (0,88%) kraću inferencu** i **1,84 ms (0,81%) kraće ukupno vreme**. Ovo su razlike jednog prolaza po modelu u istom redu veličine kao razlike između ponovljenih prolaza, pa ne pokazuju da je neki model brži. Model ima 3.482.864 bajta (EMA modeli imaju 3.483.792).
 
 Dinamički INT8 imao je **12,08% kraće prosečno vreme inference** i **11,66% kraće ukupno vreme** od FP32 u ovim prolazima.
+
+INT8 globalni min–max sa dekodiranjem glave u FP32 (17 operatora, [analiza osetljivosti](results.md#drugi-krug-delovi-detekcione-glave)) imao je **51,38% kraće prosečno vreme inference** i **49,73% kraće ukupno vreme** od FP32. U odnosu na potpuno INT8 globalni min–max imao je **3,97 ms (1,86%) kraću prosečnu inferencu** i **3,96 ms (1,74%) kraće ukupno vreme**. Ova razlika se slaže sa profilom operatora: INT8 `SOFTMAX` iz DFL dela, koji kod potpuno INT8 modela radi van XNNPACK-a (9,86 ms), ovde radi u FP32 kroz XNNPACK (1,78 ms) ([profil](runtime_precision.md#profil-int8-modela-sa-dekodiranjem-glave-u-fp32)). Model ima 3.556.064 bajta, 74.960 više od potpuno INT8 globalnog min–max modela.
 
 ## Maksimalni RSS
 
@@ -87,5 +94,6 @@ Dinamički INT8 je dostigao **61,97 MiB** maksimalnog RSS-a. Vrednost obuhvata c
 - INT8 EMA, 189 slika po klasi: [rpi_bench_int8_189_per_class_ema_img239274_benchmark.json](../../results/single_image_5000/rpi_bench_int8_189_per_class_ema_img239274_benchmark.json), izmenjen 27.11.2026. 15:49:46.
 - INT8 globalni min–max, 189 slika po klasi: [rpi_bench_int8_189_per_class_global_minmax_img239274_benchmark.json](../../results/single_image_5000/rpi_bench_int8_189_per_class_global_minmax_img239274_benchmark.json), izmenjen 29.11.2026. 18:30:46.
 - Dinamički INT8: [rpi_bench_dynamic_int8_img239274_benchmark.json](../../results/single_image_5000/rpi_bench_dynamic_int8_img239274_benchmark.json).
+- INT8 globalni min–max, dekodiranje u FP32: [rpi_bench_int8_global_minmax_fp32_head_decode_img239274_benchmark.json](../../results/single_image_5000/rpi_bench_int8_global_minmax_fp32_head_decode_img239274_benchmark.json), izmenjen 1.12.2026. 11:35:14.
 
 Svaki fajl ima 5000 uzoraka. Statistike za INT8 proverene su prema `per_iteration` podacima. Datumi su vremena poslednje izmene kopiranih JSON fajlova. Ovaj benchmark meri vreme obrade iste slike.
